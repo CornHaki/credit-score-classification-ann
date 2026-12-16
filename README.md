@@ -33,7 +33,7 @@ This project treats credit scoring as a supervised, three-class classification p
 
 | Accuracy | Loss |
 |:--:|:--:|
-| ![Training and validation accuracy][(https://drive.google.com/file/d/1xUs4N6D0ZIsba0XXSo-GouHoygGmKgas/view?usp=sharing)](https://drive.google.com/file/d/1xUs4N6D0ZIsba0XXSo-GouHoygGmKgas/view?usp=sharing) | ![Training and validation loss](assets/loss_curve.png) |
+| ![Training and validation accuracy](assets/accuracy_curve.png) | ![Training and validation loss](assets/loss_curve.png) |
 
 Training accuracy keeps rising while validation accuracy improves more slowly and fluctuates. The gap of about 3.5 points by the final epoch suggests mild overfitting.
 
