@@ -181,9 +181,9 @@ The notebook generates:
 
 ## Author
 
-**YOUR NAME**
+**Dimpal Baishya**
 
-[GitHub Profile](https://github.com/YOUR_USERNAME)
+[GitHub Profile](https://github.com/CornHaki)
 
 ---
 
