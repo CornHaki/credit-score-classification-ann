@@ -1,311 +1,165 @@
-::: {align="center"}
-# Credit Score Classification Using Artificial Neural Networks
+<div align="center">
 
-**A multi-class classification project using a feed-forward neural
-network to predict customer credit-score categories.**
+# Credit Score Classification with an Artificial Neural Network
 
-`<br>`{=html}
+A multi-layer perceptron that classifies credit records as **Poor**, **Standard**, or **Good**
 
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-FF6F00?logo=tensorflow&logoColor=white)
-![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Preprocessing-F7931E?logo=scikitlearn&logoColor=white)
-![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)
-:::
+![scikit-learn](https://img.shields.io/badge/scikit--learn-preprocessing-F7931E?logo=scikitlearn&logoColor=white)
+![Test accuracy](https://img.shields.io/badge/test%20accuracy-73.5%25-2ea44f)
 
-------------------------------------------------------------------------
+</div>
 
-## Project Overview
+---
 
-This project explores the use of an **Artificial Neural Network (ANN)**
-to classify customer records into one of three credit-score categories:
-**Poor, Standard, or Good**.
+## Contents
 
-Implemented in Python with TensorFlow/Keras, the notebook follows a
-practical supervised-learning workflow: loading and inspecting a
-dataset, encoding selected categorical variables, preparing training and
-test sets, standardizing features, building a Multi-Layer Perceptron
-(MLP), training the network, and evaluating its predictions.
+[Overview](#overview) · [Results](#results) · [Dataset](#dataset) · [Pipeline](#pipeline) · [Model](#model) · [Getting Started](#getting-started) · [Limitations](#limitations) · [Roadmap](#roadmap)
 
-The project is intended as an applied demonstration of a neural-network
-classification pipeline. It is an educational modelling exercise, not a
-credit-decision system and not a substitute for a professionally
-validated financial-risk model.
+## Overview
 
-## At a Glance
+This project treats credit scoring as a supervised, three-class classification problem. A neural network built with TensorFlow and Keras learns to predict a score category from 26 input features describing a customer's income, debt, repayment behaviour, and credit history.
 
-  Item                     Description
-  ------------------------ ----------------------------------------------
-  Problem type             Supervised, multi-class classification
-  Prediction target        `Credit_Score`
-  Target classes           Poor, Standard, Good
-  Model                    Feed-forward Artificial Neural Network (MLP)
-  Framework                TensorFlow / Keras
-  Data preparation         One-hot encoding and standardization
-  Evaluation in notebook   Test-set accuracy and training curves
-  Main artifact            Jupyter Notebook
+## Results
 
-## Objectives
+| Metric | Value |
+|:--|--:|
+| **Test accuracy** (19,992 records) | **73.53%** |
+| Majority-class reference (always "Standard", full dataset) | 53.17% |
+| Final training accuracy / loss | 76.30% / 0.5417 |
+| Final validation accuracy / loss | 72.83% / 0.6347 |
+| Best validation epoch | 46 of 50 (73.29%, loss 0.6334) |
 
--   Explore the structure and class distribution of a credit-score
-    dataset.
--   Convert selected categorical predictors into numerical features.
--   Encode the target classes for model training.
--   Split the observations into training and test subsets.
--   Standardize the input features without fitting the scaler on test
-    data.
--   Build and train a multi-class neural-network classifier.
--   Evaluate predictions and inspect training and validation behaviour.
+| Accuracy | Loss |
+|:--:|:--:|
+| ![Training and validation accuracy](assets/accuracy_curve.png) | ![Training and validation loss](assets/loss_curve.png) |
+
+Training accuracy keeps rising while validation accuracy improves more slowly and fluctuates. The gap of about 3.5 points by the final epoch suggests mild overfitting.
+
+> **Note:** see [Limitations](#limitations) before interpreting the test accuracy. The random row-level split may overstate performance on unseen customers.
 
 ## Dataset
 
-The notebook uses the **Processed Data Credit Score** dataset published
-on Kaggle:
+[Processed Data Credit Score](https://www.kaggle.com/datasets/sudhanshu2198/processed-data-credit-score) from Kaggle (`Score.csv`). It is not included in this repository.
 
-**Dataset:** [Processed Data Credit Score ---
-Kaggle](https://www.kaggle.com/datasets/sudhanshu2198/processed-data-credit-score)
+- **Size:** 99,960 rows and 21 columns (20 predictors and 1 target)
+- **Quality:** no missing values and no fully duplicated rows
+- **Types:** 17 numeric columns and 4 categorical columns, including the target
 
-The notebook expects a CSV file named `Score.csv` containing a target
-column named `Credit_Score`.
+### Class distribution
 
-### Target encoding
+| Label | Class | Records | Share |
+|:--:|:--|--:|--:|
+| 0 | Poor | 28,988 | 29.0% |
+| 1 | Standard | 53,149 | 53.2% |
+| 2 | Good | 17,823 | 17.8% |
 
-The notebook maps the target labels to integer class identifiers:
+The classes are imbalanced, with "Good" the least represented.
 
-  Credit-score category     Encoded label
-  ----------------------- ---------------
-  Poor                                  0
-  Standard                              1
-  Good                                  2
+### Features
 
-> **Data and usage note:** Review the dataset page and its terms before
-> redistributing the data. This repository documents the notebook; it
-> does not include a copy of the dataset.
+| Group | Columns |
+|:--|:--|
+| Profile and income | `Age`, `Annual_Income`, `Monthly_Inhand_Salary`, `Monthly_Balance`, `Amount_invested_monthly` |
+| Accounts and loans | `Num_Bank_Accounts`, `Num_Credit_Card`, `Num_of_Loan`, `Interest_Rate`, `Total_EMI_per_month`, `Outstanding_Debt` |
+| Credit behaviour | `Credit_History_Age`, `Credit_Utilization_Ratio`, `Credit_Mix`, `Changed_Credit_Limit`, `Num_Credit_Inquiries` |
+| Repayment | `Delay_from_due_date`, `Num_of_Delayed_Payment`, `Payment_of_Min_Amount`, `Payment_Behaviour` |
 
-## Workflow
+## Pipeline
 
-### 1. Load and inspect the data
-
-The notebook loads the CSV into a Pandas DataFrame and inspects:
-
--   Dataset dimensions and sample records.
--   Column data types and non-null counts.
--   Duplicate-row count.
--   Distribution of the `Credit_Score` target.
-
-### 2. Preprocess features and encode labels
-
-The notebook applies `pandas.get_dummies()` to the following categorical
-columns:
-
--   `Payment_of_Min_Amount`
--   `Credit_Mix`
--   `Payment_Behaviour`
-
-The target column is then mapped to integer labels (`Poor = 0`,
-`Standard = 1`, `Good = 2`) so it can be used with sparse categorical
-cross-entropy.
-
-### 3. Split and standardize the data
-
-The feature matrix (`X`) is created by dropping `Credit_Score`; the
-target vector (`y`) contains that column.
-
-The notebook uses `train_test_split()` with:
-
-  Parameter           Value
-  ------------------- -------
-  Test set size       20%
-  Training set size   80%
-  `random_state`      `1`
-
-`StandardScaler` is fitted on the training features and then applied to
-both the training and test features. This keeps the test set out of the
-scaler-fitting step.
-
-### 4. Build the neural network
-
-The model is a Keras `Sequential` network. Its hidden layers use ReLU
-activation, while the output layer uses Softmax to produce a probability
-distribution over the three classes.
-
-  Layer                                                    Units Activation
-  ---------------- --------------------------------------------- ------------
-  Input              Determined by the number of scaled features ---
-  Hidden layer 1                                             128 ReLU
-  Hidden layer 2                                              32 ReLU
-  Output                                                       3 Softmax
-
-**Compilation configuration**
-
-  Setting     Notebook configuration
-  ----------- ----------------------------------
-  Optimizer   Adam
-  Loss        Sparse categorical cross-entropy
-  Metric      Accuracy
-
-### 5. Train the model
-
-The notebook trains the model using the scaled training features and
-integer-encoded labels.
-
-  Training parameter                        Value
-  -------------------- --------------------------
-  Epochs                                       50
-  Batch size                                   64
-  Validation split       20% of the training data
-
-The training history is retained so that training and validation
-accuracy and loss can be plotted.
-
-### 6. Generate predictions and evaluate
-
-The model generates class probabilities for the scaled test features.
-The predicted class is selected using `argmax` across the output
-probabilities.
-
-The notebook calculates **test-set accuracy** with `accuracy_score` and
-plots:
-
--   Training accuracy against validation accuracy.
--   Training loss against validation loss.
-
-It also demonstrates prediction for an individual test observation.
-
-## Model Evaluation
-
-The notebook currently reports test-set accuracy and visualizes the
-training history. The numerical accuracy depends on the dataset version
-and execution environment, so it is intentionally not stated here as a
-fixed result.
-
-After running the notebook, record the observed test accuracy in this
-section. For a more complete evaluation, consider adding a confusion
-matrix and a classification report with per-class precision, recall, and
-F1-score. These are useful for understanding performance across all
-three categories rather than relying on accuracy alone.
-
-## Repository Structure
-
-``` text
-credit-score-classification-ann/
-│
-├── Multi_Score_Credit_Score_Classification_Using_ann.ipynb
-├── README.md
-└── requirements.txt          # Optional: add a pinned environment file
+```mermaid
+flowchart LR
+    A[Load and inspect] --> B[One-hot encode]
+    B --> C[Split 80:20]
+    C --> D[Standardize]
+    D --> E[Train MLP]
+    E --> F[Evaluate]
 ```
+
+1. **Inspection:** check shape, data types, duplicates, and class counts.
+2. **Encoding:** one-hot encode `Payment_of_Min_Amount`, `Credit_Mix`, and `Payment_Behaviour` with `drop_first=True`, giving 26 features. Map the target to 0, 1, and 2.
+3. **Splitting:** hold out 20% as a test set (`random_state=1`).
+4. **Scaling:** fit `StandardScaler` on the training set only, then apply it to both sets.
+5. **Training:** fit the network, using 20% of the training data for validation.
+6. **Evaluation:** compute test accuracy, plot learning curves, and inspect a sample prediction.
+
+## Model
+
+| Layer | Output units | Activation | Parameters |
+|:--|--:|:--|--:|
+| Input | 26 | n/a | 0 |
+| Dense | 128 | ReLU | 3,456 |
+| Dense | 32 | ReLU | 4,128 |
+| Dense (output) | 3 | Softmax | 99 |
+| **Total** | | | **7,683** |
+
+| Setting | Value |
+|:--|:--|
+| Optimizer | Adam |
+| Loss | Sparse categorical cross-entropy |
+| Epochs | 50 |
+| Batch size | 64 |
+| Validation split | 0.2 of training data |
+
+### Sample prediction
+
+For the second test record, the network outputs:
+
+| Poor | Standard | Good |
+|--:|--:|--:|
+| 87.47% | 12.53% | < 0.01% |
+
+The predicted class is **Poor**.
 
 ## Getting Started
 
-### Prerequisites
+### Run on Kaggle
 
--   Python 3.x
--   Jupyter Notebook or JupyterLab
--   Access to the Kaggle dataset
+The notebook was written for Kaggle. Upload it, attach the dataset linked above, and run all cells. A GPU is not required.
 
-### 1. Clone the repository
+### Run locally
 
-Replace `YOUR_USERNAME` with your GitHub username:
-
-``` bash
+```bash
 git clone https://github.com/YOUR_USERNAME/credit-score-classification-ann.git
 cd credit-score-classification-ann
-```
 
-### 2. Install the dependencies
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-The notebook uses the following Python packages:
-
-``` bash
 pip install numpy pandas matplotlib scikit-learn tensorflow kagglehub jupyter
-```
-
-For a more reproducible setup, consider creating a `requirements.txt`
-file with package versions from the environment in which the notebook
-was successfully run.
-
-### 3. Obtain the dataset
-
-The notebook includes a KaggleHub download step for the dataset. Ensure
-that your Kaggle environment or local KaggleHub setup has the access and
-credentials required by Kaggle.
-
-**Important:** The current notebook also reads `Score.csv` from a
-Kaggle-specific `/kaggle/input/...` path. That path is specific to
-Kaggle notebook environments and may not exist when running locally. If
-you run the project outside Kaggle, update the CSV-loading cell to use
-the actual path returned by `kagglehub.dataset_download()` (or the
-location where you saved `Score.csv`).
-
-### 4. Launch the notebook
-
-``` bash
 jupyter notebook
 ```
 
-Open `Multi_Score_Credit_Score_Classification_Using_ann.ipynb` and run
-the cells in order after configuring the dataset path.
+Download `Score.csv`, then change the path in the `pd.read_csv(...)` cell to its local location. The first cell lists files under `/kaggle/input` and can be trimmed for local use.
 
-## Tools and Libraries
+### Project structure
 
-  -----------------------------------------------------------------------
-  Library                             Role in this project
-  ----------------------------------- -----------------------------------
-  Python                              Main programming language
+```text
+credit-score-classification-ann/
+├── assets/
+│   ├── accuracy_curve.png
+│   └── loss_curve.png
+├── multi-score-credit-score-classification-using-ann.ipynb
+└── README.md
+```
 
-  NumPy                               Numerical operations
+## Limitations
 
-  Pandas                              Data loading and tabular data
-                                      processing
+- **Possible data leakage:** the sample rows show the same income, salary, and debt values repeated, which suggests several records per customer. A random row split can then place one customer in both training and test sets.
+- **Limited evaluation:** only accuracy is reported, so performance on each class is unknown.
+- **Reproducibility:** the data split is seeded, but network initialization and training are not. Results will vary between runs.
+- **Responsible use:** the model has not been checked for fairness or explainability and is not suitable for real lending decisions.
 
-  Matplotlib                          Training and validation plots
+## Roadmap
 
-  Scikit-learn                        Train-test split, feature scaling,
-                                      accuracy calculation
-
-  TensorFlow / Keras                  Neural-network construction,
-                                      training, and prediction
-
-  KaggleHub                           Dataset retrieval
-  -----------------------------------------------------------------------
-
-## Possible Next Steps
-
-The following are potential extensions; they are **not currently
-implemented** in the notebook:
-
--   Add a confusion matrix to inspect class-level prediction errors.
--   Report precision, recall, and F1-score for each class.
--   Use a stratified train-test split to preserve class proportions.
--   Set and document random seeds for reproducible training.
--   Compare the ANN with baseline models such as logistic regression or
-    tree-based classifiers.
--   Save the trained model and preprocessing scaler for reuse.
--   Add learning-rate scheduling, early stopping, or other
-    regularization strategies if justified by validation results.
--   Tune the network architecture and hyperparameters using a controlled
-    validation procedure.
-
-## Limitations and Responsible Use
-
--   Model performance depends on the dataset, its quality, and the way
-    it represents customers.
--   Accuracy alone does not show whether performance is balanced across
-    the three classes.
--   The notebook does not establish that the model is fair, calibrated,
-    robust, or suitable for real-world lending decisions.
--   Financial decisions can materially affect people. Any real-world use
-    would require extensive validation, governance, bias assessment,
-    explainability, privacy safeguards, and compliance review.
+- [ ] Split by customer, if customer identity can be recovered
+- [ ] Report a confusion matrix and per-class precision, recall, and F1-score
+- [ ] Address class imbalance, for example with class weights
+- [ ] Add early stopping and regularization
+- [ ] Compare against logistic regression and tree-based models
+- [ ] Set random seeds and pin dependency versions
 
 ## Author
 
-**YOUR NAME**
-
-[GitHub Profile](https://github.com/YOUR_USERNAME)
-
-------------------------------------------------------------------------
-
-::: {align="center"}
-*Built as a hands-on exploration of neural-network-based
-classification.*
-:::
+**YOUR NAME** · [GitHub](https://github.com/YOUR_USERNAME)
